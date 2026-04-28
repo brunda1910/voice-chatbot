@@ -1,15 +1,19 @@
 import requests
 import json
 
-def llm_worker(text_queue, llm_queue):
+def llm_worker(text_queue, llm_queue, system_prompt):
     while True:
+       
         text = text_queue.get()
+
+        
+        combined_prompt = f"System: {system_prompt}\nUser: {text}"
 
         response = requests.post(
             "http://localhost:11434/api/generate",
             json={
                 "model": "gemma:2b",
-                "prompt": text,
+                "prompt": combined_prompt,
                 "stream": True
             },
             stream=True
@@ -22,7 +26,7 @@ def llm_worker(text_queue, llm_queue):
                 token = data.get("response", "")
                 full += token
 
-                # push partial sentences
+                
                 if "." in token:
                     llm_queue.put(full)
                     full = ""
